@@ -1,0 +1,34 @@
+name: build-aegisdump
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    # v2 带 UIKit 界面，必须在 macOS + Xcode SDK 上编
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-path
+
+      - name: Compile dylib
+        run: make
+
+      - name: Verify
+        run: |
+          file aegisdump.dylib
+          otool -L aegisdump.dylib || true
+          otool -D aegisdump.dylib || true
+          size -m aegisdump.dylib | head -20 || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aegisdump-dylib
+          path: aegisdump.dylib
+          if-no-files-found: error
