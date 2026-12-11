@@ -196,7 +196,7 @@ static int my_cccreate(uint32_t op, uint32_t alg, uint32_t options,
 
 // ============================================================ GOT 改写
 
-static int patchSection(const section_64_t *sec, intptr_t slide,
+static int patchSection(const struct section_64 *sec, intptr_t slide,
                         void *target, void *replacement, const char *name) {
     if (!sec->addr || !sec->size) return 0;
     uintptr_t *slots = (uintptr_t *)(uintptr_t)(sec->addr + slide);
@@ -314,6 +314,12 @@ static UIView *g_panel = nil;
 - (void)showFromBadge:(UIButton *)b;
 @end
 
+static UIFont *monoFont(CGFloat size, UIFontWeight w) {
+    if (@available(iOS 13.0, *)) return [UIFont monospacedSystemFontOfSize:size weight:w];
+    UIFont *f = [UIFont fontWithName:@"Menlo" size:size];
+    return f ?: [UIFont systemFontOfSize:size];
+}
+
 @implementation ADPanel
 
 - (instancetype)initWithFrame:(CGRect)frame {
@@ -326,7 +332,7 @@ static UIView *g_panel = nil;
     self.clipsToBounds = YES;
 
     _title = [[UILabel alloc] initWithFrame:CGRectZero];
-    _title.font = [UIFont monospacedSystemFontOfSize:10 weight:UIFontWeightBold];
+    _title.font = monoFont(10, UIFontWeightBold);
     _title.textColor = [UIColor colorWithRed:0.4 green:1 blue:0.55 alpha:1];
     _title.text = @"AegisDump v2";
     [self addSubview:_title];
@@ -341,7 +347,7 @@ static UIView *g_panel = nil;
     _tv = [[UITextView alloc] initWithFrame:CGRectZero];
     _tv.backgroundColor = [UIColor colorWithWhite:0 alpha:0.55];
     _tv.textColor = [UIColor colorWithRed:0.85 green:0.95 blue:0.85 alpha:1];
-    _tv.font = [UIFont monospacedSystemFontOfSize:9 weight:UIFontWeightRegular];
+    _tv.font = monoFont(9, UIFontWeightRegular);
     _tv.editable = NO;
     _tv.selectable = YES;
     _tv.textContainerInset = UIEdgeInsetsMake(4, 4, 4, 4);
@@ -361,7 +367,7 @@ static UIView *g_panel = nil;
 
 - (UIButton *)mkButton:(NSString *)t action:(SEL)a {
     UIButton *b = [UIButton buttonWithType:UIButtonTypeSystem];
-    b.titleLabel.font = [UIFont monospacedSystemFontOfSize:10 weight:UIFontWeightSemibold];
+    b.titleLabel.font = monoFont(10, UIFontWeightSemibold);
     [b setTitle:t forState:UIControlStateNormal];
     [b setTitleColor:[UIColor colorWithRed:0.45 green:0.9 blue:1 alpha:1] forState:UIControlStateNormal];
     b.backgroundColor = [UIColor colorWithWhite:1 alpha:0.09];
@@ -536,7 +542,7 @@ static UIView *g_panel = nil;
 static void showUI(void) {
     if (g_win) return;
 
-    UIWindowScene *scene = nil;
+    id scene = nil;
     if (@available(iOS 13.0, *)) {
         for (UIScene *s in [UIApplication sharedApplication].connectedScenes) {
             if ([s isKindOfClass:[UIWindowScene class]] && s.activationState == UISceneActivationStateForegroundActive) {
@@ -574,7 +580,7 @@ static void showUI(void) {
     badge.layer.cornerRadius = 23;
     badge.layer.borderWidth = 1;
     badge.layer.borderColor = [UIColor colorWithRed:0.4 green:1 blue:0.55 alpha:1].CGColor;
-    badge.titleLabel.font = [UIFont monospacedSystemFontOfSize:11 weight:UIFontWeightBold];
+    badge.titleLabel.font = monoFont(11, UIFontWeightBold);
     [badge setTitle:@"AD" forState:UIControlStateNormal];
     [badge setTitleColor:[UIColor colorWithRed:0.4 green:1 blue:0.55 alpha:1] forState:UIControlStateNormal];
     [badge addTarget:g_panel action:@selector(showFromBadge:) forControlEvents:UIControlEventTouchUpInside];
@@ -627,7 +633,7 @@ static void boot(void) {
     g_fd = open(g_logPath, O_WRONLY | O_CREAT | O_APPEND, 0644);
     logf_("boot v2 path=%s fd=%d", g_logPath, g_fd);
 
-    unsigned long tid = 0;
+    pthread_t tid = NULL;
     int rc = pthread_create(&tid, NULL, worker, NULL);
     logf_("pthread_create rc=%d", rc);
 }
